@@ -43,13 +43,30 @@
 <p>A gaze-based AR assistant for people who can't easily speak, type or point — for example people with ALS, aphasia or motor impairments. Looking at something is treated as a silent question, and the answer appears as a short card in AR glasses.</p>
 <p>The same idea helps others facing an information barrier: it can simplify dense text, give step-by-step guidance to older adults, or translate public signs.</p>
 
-<h2 id="how">How it works</h2>
+<h2 id="hardware">Hardware</h2>
 <table>
-  <tr><th class="width-min">Input</th><td class="width-auto">SeeTrue eye-tracking glasses: scene camera + gaze point</td></tr>
+  <tr><th class="width-min">SeeTrue</th><td class="width-auto">Eye-tracking glasses: a scene camera and an eye tracker. Data is read on a Windows laptop with the vendor's software.</td></tr>
+  <tr><th class="width-min">RayNeo X3 Pro</th><td class="width-auto">AR glasses with see-through display lenses (one screen per eye). This is where the user sees the answer.</td></tr>
+</table>
+
+<h2 id="how">How it works</h2>
+<pre>
+SeeTrue glasses     camera + gaze
+      │
+      ▼
+Windows laptop      gaze stable? → crop → model
+      │
+      ▼
+relay server ──────► demo laptop (mirror)
+      │
+      ▼
+RayNeo glasses      HUD card
+</pre>
+<table>
   <tr><th class="width-min">Trigger</th><td class="width-auto">Only when the gaze is stable; the frame is cropped around the gaze point</td></tr>
   <tr><th class="width-min">Explain</th><td class="width-auto">A vision-language model answers in one of several modes (simplify, guide, translate)</td></tr>
   <tr><th class="width-min">Modes</th><td class="width-auto">Switched by looking at the corners of the view, so no hands or voice are needed</td></tr>
-  <tr><th class="width-min">Output</th><td class="width-auto">A short card on RayNeo X3 Pro AR glasses, then a cooldown so it doesn't keep interrupting</td></tr>
+  <tr><th class="width-min">Output</th><td class="width-auto">A short card on the RayNeo display, then a cooldown so it doesn't keep interrupting</td></tr>
 </table>
 
 <h2 id="me">What I did</h2>
@@ -74,7 +91,7 @@
   </figure>
   <figure>
     <img src="img/elderly.jpg" alt="Demo view in elderly-guide mode on a supplement label" />
-    <figcaption>Elderly guide</figcaption>
+    <figcaption>Elderly guide. Right: the two RayNeo screens, mirrored</figcaption>
   </figure>
   <figure>
     <img src="img/card.jpg" alt="AR card over a drink can" />
