@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="Huatai Pan" />
+  <meta name="description" content="BSc thesis at Shanghai Normal University: a web app for looking up, reading and recognising Chinese calligraphy, built with Django and React." />
+  <title>Calligraphy tool — Huatai Pan</title>
+  <link rel="stylesheet" href="../../reset.css" />
+  <link rel="stylesheet" href="../../monospace.css" />
+  <link rel="stylesheet" href="../../site.css" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<table class="header">
+  <tr>
+    <td colspan="2" rowspan="2" class="width-auto">
+      <h1 class="title">Calligraphy tool</h1>
+      <span class="subtitle">BSc thesis · Shanghai Normal University</span>
+    </td>
+    <th>Year</th>
+    <td class="width-min">2024</td>
+  </tr>
+  <tr>
+    <th>Team</th>
+    <td class="width-min">Solo</td>
+  </tr>
+  <tr>
+    <th class="width-min">Supervisor</th>
+    <td class="width-auto">Zhao Qin</td>
+    <th class="width-min">Stack</th>
+    <td>Django, React</td>
+  </tr>
+</table>
+
+<p><a href="../../">← Huatai Pan</a></p>
+
+<figure>
+  <img src="img/recognize.jpg" alt="Recognition page: an uploaded character is classified as regular script, and six uploaded characters are read as 上海师范大学" />
+  <figcaption>The recognition page. Top: guessing the script style of one character. Bottom: reading the university's name, character by character, from its calligraphy logo.</figcaption>
+</figure>
+
+<h2 id="what">What it is</h2>
+<p>Chinese calligraphy is hard to read if you haven't studied it: the same character looks very different across script styles, and cursive is almost a code. Most tools for it were phone apps or paid websites.</p>
+<p>For my bachelor's thesis I built a light web app that puts the basics in one place:</p>
+<table>
+  <tr><th class="width-min">Dictionary</th><td class="width-auto">Look up a character in nine script styles and see how famous calligraphers wrote it, with the work and dynasty it comes from</td></tr>
+  <tr><th class="width-min">Rubbings</th><td class="width-auto">Browse and read high-resolution scans of classic works, page by page</td></tr>
+  <tr><th class="width-min">Collect</th><td class="width-auto">Type a sentence, pick a style or calligrapher, and get it assembled from historical characters</td></tr>
+  <tr><th class="width-min">Recognise</th><td class="width-auto">Upload a character to guess its script style or which character it is</td></tr>
+  <tr><th class="width-min">Admin</th><td class="width-auto">Upload new works and cut out single characters for the dictionary</td></tr>
+</table>
+
+<div class="gallery">
+  <figure>
+    <img src="img/dictionary.jpg" alt="Dictionary search for one character in regular script, showing two historical examples" />
+    <figcaption>Dictionary: one character, regular script</figcaption>
+  </figure>
+  <figure>
+    <img src="img/rubbing.jpg" alt="Rubbing viewer showing a scanned classic cursive work" />
+    <figcaption>Reading a classic work</figcaption>
+  </figure>
+  <figure>
+    <img src="img/preprocess.jpg" alt="Character images resized, converted to grey, denoised and binarised" />
+    <figcaption>Preprocessing for recognition</figcaption>
+  </figure>
+</div>
+
+<h2 id="how">How it's built</h2>
+<pre>
+browser
+   │
+   ▼
+Nginx       serves the React build, proxies /api
+   │
+   ▼
+Django ───► image host on a NAS
+   │        (scans, single characters)
+   ▼
+MySQL       users, works, characters
+</pre>
+<p>Everything runs in Docker containers with Docker Compose on a cloud server. The images live on my NAS so the server stays small.</p>
+
+<h2 id="recognition">Recognition</h2>
+<ul>
+  <li><strong>Script style</strong> (5 styles): an open dataset with augmentation; I compared common classifiers and LightGBM did best, with an F1 of 0.67.</li>
+  <li><strong>Which character</strong>: a small CNN trained on images I collected from a calligraphy website. In the time I had it covered only 16 characters, so it is a proof of concept.</li>
+</ul>
+
+<h2 id="me">What I did</h2>
+<p>A solo project: requirements, database design, the React front end and Django back end, the recognition models, testing and deployment.</p>
+
+<h2 id="takeaway">Takeaway</h2>
+<p>This was my first time taking a full app from design to a running server. The web part worked well; the recognition part showed me how much depends on having enough data.</p>
+
+<hr />
+<p class="footer-tools"><small><a href="#" class="theme-toggle">[theme: auto]</a><a href="#" class="terminal-open">[~ terminal]</a></small></p>
+<p><small><a href="../../">Huatai Pan</a> · styled after <a href="https://owickstrom.github.io/the-monospace-web/">The Monospace Web</a>.</small></p>
+<script src="/site.js"></script>
+</body>
+</html>
