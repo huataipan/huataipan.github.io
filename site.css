@@ -1,0 +1,10 @@
+/* 在 monospace.css 之上的少量补充 */
+.about { display: flex; gap: 2ch; align-items: flex-start; }
+.about img { width: 16ch; flex: none; }
+.about p { margin-top: 0; }
+.links a { margin-right: 2ch; }
+.item { margin-bottom: var(--line-height); }
+.item .meta { color: var(--text-color-alt); }
+@media screen and (max-width: 480px) {
+  .about { flex-direction: column; }
+}
