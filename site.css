@@ -16,3 +16,30 @@ figcaption { color: var(--text-color-alt); }
 .gallery figure { margin: 0; }
 @media screen and (max-width: 480px) { .gallery { grid-template-columns: 1fr; } }
 figure.narrow img { max-width: 40ch; }
+
+/* manual theme override (auto follows the system, see monospace.css) */
+:root[data-theme="light"] { --text-color: #000; --text-color-alt: #666; --background-color: #fff; --background-color-alt: #eee; }
+:root[data-theme="dark"]  { --text-color: #fff; --text-color-alt: #aaa; --background-color: #000; --background-color-alt: #111; }
+.footer-tools a { margin-right: 2ch; }
+
+/* pixel avatar */
+img.pixelated { image-rendering: pixelated; }
+img[data-pixel] { cursor: pointer; }
+
+/* ~ terminal */
+.terminal {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100; margin: 0;
+  height: 50vh; display: flex; flex-direction: column;
+  background: #000; color: #d0d0d0; border-bottom: var(--border-thickness) solid #d0d0d0;
+  padding: var(--line-height) 2ch; font-family: var(--font-family);
+}
+.terminal[hidden] { display: none; }
+.terminal * + * { margin-top: 0; }
+.terminal-out { flex: 1; overflow-y: auto; white-space: pre-wrap; }
+.terminal-echo { color: #7fdc9a; }
+.terminal-line { display: flex; gap: 1ch; margin-top: var(--line-height); }
+.terminal-prompt { color: #7fdc9a; }
+.terminal-in {
+  flex: 1; background: transparent; color: inherit; border: none; outline: none;
+  font: inherit; padding: 0; margin: 0;
+}
