@@ -37,6 +37,7 @@
   const projects = {
     "summer-robotics": "Home service robot, Summer Robotics Challenge 2026 (4th)",
     "gazebridge": "Gaze-based AR assistant, Frontier Interfaces Hackathon 2026 (1st)",
+    "cell-in-cell": "Counting cell-in-cell structures in microscopy, MSc thesis 2025",
   };
   const cmds = {
     help: () => [

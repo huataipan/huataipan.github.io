@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="Huatai Pan" />
+  <meta name="description" content="MSc thesis at Durham University: counting cell-in-cell structures in fluorescence microscopy with deep learning." />
+  <title>Cell-in-cell detection — Huatai Pan</title>
+  <link rel="stylesheet" href="../../reset.css" />
+  <link rel="stylesheet" href="../../monospace.css" />
+  <link rel="stylesheet" href="../../site.css" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<table class="header">
+  <tr>
+    <td colspan="2" rowspan="2" class="width-auto">
+      <h1 class="title">Cell-in-cell detection</h1>
+      <span class="subtitle">MSc thesis · Durham University</span>
+    </td>
+    <th>Year</th>
+    <td class="width-min">2025</td>
+  </tr>
+  <tr>
+    <th>Data</th>
+    <td class="width-min">90 images</td>
+  </tr>
+  <tr>
+    <th class="width-min">Supervisors</th>
+    <td class="width-auto">Paolo Remagnino, Patricia Muller</td>
+    <th class="width-min">Topic</th>
+    <td>Microscopy</td>
+  </tr>
+</table>
+
+<p><a href="../../">← Huatai Pan</a></p>
+
+<figure>
+  <img src="img/types.jpg" alt="Five fluorescence crops of cell-in-cell structures with schematic masks below each" />
+  <figcaption>Cell-in-cell examples from the dataset: one cell inside another. Bottom: masks (host in grey and white, nuclei in blue). From left: single, binuclear host, multiple, and two harder cases.</figcaption>
+</figure>
+
+<h2 id="what">What it is</h2>
+<p>A cell-in-cell (CIC) structure is one cell living inside another. It shows up in many cancers and is linked to poor prognosis, but labs still count it by hand under the microscope, which is slow and subjective.</p>
+<p>My thesis asked: can a model count CIC structures in fluorescence images reliably enough to replace manual counting? The images came from a cancer biology lab in Durham's Department of Biosciences (red: membrane or cytoplasm, blue: nuclei).</p>
+
+<h2 id="how">Two approaches</h2>
+<pre>
+                 ┌─ A: YOLO / Mask R-CNN / Cellpose-SAM
+fluorescence ────┤     (learn CIC hosts directly)
+image            │
+                 └─ B: nuclei (HoVer-Net)
+                       + membranes (boundary net)
+                       → watershed → "is a nucleus
+                         inside another cell?"
+                                │
+                                ▼
+                       CIC count per image
+</pre>
+<table>
+  <tr><th class="width-min">Approach A</th><td class="width-auto">Treat each host cell as an object and train end-to-end models on it: YOLO (boxes), Mask R-CNN and Cellpose-SAM (masks).</td></tr>
+  <tr><th class="width-min">Approach B</th><td class="width-auto">Find nuclei and membranes separately, rebuild cells with a seeded watershed, then call a cell a host if it contains a foreign nucleus away from its edge.</td></tr>
+  <tr><th class="width-min">Main metric</th><td class="width-auto">Error in the number of CIC hosts per image (MAE), on a held-out test set evaluated once</td></tr>
+</table>
+
+<h2 id="results">Results</h2>
+<p>On the 18 test images:</p>
+<table>
+  <tr><th class="width-min">Method</th><th class="width-min">MAE ↓</th><th class="width-auto">In short</th></tr>
+  <tr><td>Cellpose-SAM</td><td>0.17</td><td>most reliable counts; cautious, sometimes misses faint cells</td></tr>
+  <tr><td>YOLO</td><td>0.20</td><td>good at finding hosts, but boxes can't check shape</td></tr>
+  <tr><td>Mask R-CNN</td><td>0.39</td><td>best mask quality, but extra false positives near weak membranes</td></tr>
+  <tr><td>Approach B</td><td>—</td><td>failed: predicted membranes never formed closed outlines</td></tr>
+</table>
+
+<div class="gallery">
+  <figure>
+    <img src="img/yolo.jpg" alt="YOLO box prediction overlaid on a fluorescence image" />
+    <figcaption>YOLO: box on a host</figcaption>
+  </figure>
+  <figure>
+    <img src="img/maskrcnn.jpg" alt="Mask R-CNN predictions and ground truth outlines" />
+    <figcaption>Mask R-CNN: red with no green, likely a host I missed when annotating</figcaption>
+  </figure>
+  <figure>
+    <img src="img/cellpose.jpg" alt="Cellpose-SAM predictions closely matching ground truth outlines" />
+    <figcaption>Cellpose-SAM. Green: annotation, red: prediction</figcaption>
+  </figure>
+</div>
+
+<figure>
+  <img src="img/approach-b.jpg" alt="Raw image, membrane probability map, and watershed regions" />
+  <figcaption>Why Approach B failed: the membrane map (middle) has gaps, so the watershed (right) splits the image into regions that don't follow real cells.</figcaption>
+</figure>
+
+<h2 id="me">What I did</h2>
+<p>This was my own project, with guidance from my two supervisors:</p>
+<ul>
+  <li>annotated the images myself: about 3,000 membrane and CIC instances</li>
+  <li>trained and compared the models in Approach A, with thresholds tuned on validation only</li>
+  <li>built Approach B and worked out why it broke</li>
+  <li>a <a href="https://huggingface.co/spaces/Wichai-pan/CIC-project">demo on Hugging Face</a> to try the models</li>
+</ul>
+
+<h2 id="limits">Limits</h2>
+<ul>
+  <li>The dataset is small (72 train, 18 test) and from a single lab, so the numbers are a first look, not a benchmark.</li>
+  <li>Most test images have only one CIC, which makes the count error look better than it would on harder images.</li>
+  <li>My annotations miss some hosts, as the models sometimes showed.</li>
+</ul>
+
+<h2 id="takeaway">Takeaway</h2>
+<p>A fine-tuned general cell model beat my hand-built pipeline. The idea behind Approach B still makes sense, but it needs membranes that close into full outlines, which means training for connectivity, not just edges.</p>
+
+<p class="links">
+  <a href="https://huggingface.co/spaces/Wichai-pan/CIC-project">Demo (Hugging Face)</a>
+</p>
+
+<hr />
+<p class="footer-tools"><small><a href="#" class="theme-toggle">[theme: auto]</a><a href="#" class="terminal-open">[~ terminal]</a></small></p>
+<p><small><a href="../../">Huatai Pan</a> · styled after <a href="https://owickstrom.github.io/the-monospace-web/">The Monospace Web</a>.</small></p>
+<script src="/site.js"></script>
+</body>
+</html>
