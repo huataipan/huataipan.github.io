@@ -48,6 +48,7 @@
   <tr><th class="width-min">Input</th><td class="width-auto">SeeTrue eye-tracking glasses: scene camera + gaze point</td></tr>
   <tr><th class="width-min">Trigger</th><td class="width-auto">Only when the gaze is stable; the frame is cropped around the gaze point</td></tr>
   <tr><th class="width-min">Explain</th><td class="width-auto">A vision-language model answers in one of several modes (simplify, guide, translate)</td></tr>
+  <tr><th class="width-min">Modes</th><td class="width-auto">Switched by looking at the corners of the view, so no hands or voice are needed</td></tr>
   <tr><th class="width-min">Output</th><td class="width-auto">A short card on RayNeo X3 Pro AR glasses, then a cooldown so it doesn't keep interrupting</td></tr>
 </table>
 
@@ -60,6 +61,11 @@
   <li>mirroring the glasses' view to the laptop for the live demo</li>
 </ul>
 <p>Teammates built and tuned the AI processing. Team: Jiarun Han, Jiacheng Wei, Miao Liu, Xinge Wang and me.</p>
+
+<figure class="narrow">
+  <img src="img/stage.jpg" alt="Huatai presenting GazeBridge on stage at Aaltoes" />
+  <figcaption>Presenting GazeBridge at the final (Aaltoes).</figcaption>
+</figure>
 
 <div class="gallery">
   <figure>
@@ -76,7 +82,8 @@
   </figure>
 </div>
 
-<h2 id="next">Next</h2>
+<h2 id="next">Limits and next</h2>
+<p>In testing it worked well at reading distance; further away, gaze on small targets was less reliable. How long to wait before triggering is a trade-off: too short gives false triggers, too long feels slow.</p>
 <p>Since vision is the user's main channel, more pop-ups can become a burden. The next step we proposed was a fatigue-aware mode: notice eye strain from gaze patterns and show less. Camera distortion near the edges of the AR glasses still makes gaze less reliable there.</p>
 
 <p class="links">
