@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="Huatai Pan" />
+  <meta name="description" content="Durham coursework: dead reckoning, goal-seeking control and monocular visual odometry, in simulation and on a PuzzleBot robot." />
+  <title>Robot localisation and visual odometry — Huatai Pan</title>
+  <link rel="stylesheet" href="../../reset.css" />
+  <link rel="stylesheet" href="../../monospace.css" />
+  <link rel="stylesheet" href="../../site.css" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<table class="header">
+  <tr>
+    <td colspan="2" rowspan="2" class="width-auto">
+      <h1 class="title">Robot localisation and visual odometry</h1>
+      <span class="subtitle">Coursework · Durham University</span>
+    </td>
+    <th>Year</th>
+    <td class="width-min">2025</td>
+  </tr>
+  <tr>
+    <th>Robot</th>
+    <td class="width-min">PuzzleBot</td>
+  </tr>
+  <tr>
+    <th class="width-min">Modules</th>
+    <td class="width-auto">Robotics – Planning and Motion; Deep Learning for CV and Robotics</td>
+    <th class="width-min">Topic</th>
+    <td>Robotics</td>
+  </tr>
+</table>
+
+<p><a href="../../">← Huatai Pan</a></p>
+
+<figure>
+  <img src="img/real-goal.jpg" alt="A small PuzzleBot robot driving on a dark mat towards a marked goal point" />
+  <figcaption>The PuzzleBot driving to the goal point (1, 1) with my controller.</figcaption>
+</figure>
+
+<h2 id="what">What it is</h2>
+<p>A mobile robot has to know where it is before it can go anywhere. In two modules at Durham I worked through the basic answers, first in simulation and then on a small real robot, the PuzzleBot:</p>
+<pre>
+wheels    →  dead reckoning     "I turned the wheels this much"
+   │
+   ▼
+control   →  drive to a goal    "the goal is over there"
+   │
+   ▼
+camera    →  visual odometry    "the scene moved like this"
+</pre>
+<p>Each step is simple on its own. The interesting part was seeing how each one goes wrong.</p>
+
+<h2 id="dead-reckoning">1. Dead reckoning</h2>
+<p>From the left and right wheel speeds you can compute how the robot moved, and add it up step by step. I also propagated the uncertainty: wheel encoders are noisy, so every step adds a little error, drawn as an ellipse that keeps growing.</p>
+<figure class="narrow">
+  <img src="img/dead-reckoning.jpg" alt="Simulated turn: ideal path in green, noisy path in red, growing uncertainty ellipse" />
+  <figcaption>A turn in simulation. Green dashed: where the model thinks the robot is. Red: where noise takes it. Ellipse: the uncertainty.</figcaption>
+</figure>
+<p>Nothing corrects the estimate, so the error only grows with time. That is the reason robots need other sensors.</p>
+
+<h2 id="control">2. Driving to a goal</h2>
+<p>A proportional controller: turn towards the goal in proportion to the angle error, drive forward in proportion to the distance, cap both speeds, and stop within 10 cm. I tuned the two gains in simulation:</p>
+<div class="gallery">
+  <figure>
+    <img src="img/tuning.jpg" alt="Angle error over time for six steering gains" />
+    <figcaption>Steering gain: too low is slow, too high oscillates. Chose 0.9</figcaption>
+  </figure>
+  <figure>
+    <img src="img/sim-goal.jpg" alt="Simulated robot path to the goal point (1,1) between obstacles" />
+    <figcaption>Simulation: a smooth path to (1, 1)</figcaption>
+  </figure>
+</div>
+<p>On the real robot the path wandered more than in simulation: the floor isn't perfectly flat, friction differs between wheels, and sensor noise is not the neat Gaussian of the simulator.</p>
+
+<h2 id="vo">3. Visual odometry</h2>
+<p>Instead of trusting the wheels, estimate motion from a camera. A classic monocular pipeline:</p>
+<pre>
+frame t, frame t+1
+      │
+      ▼
+FAST corners          find trackable points
+      │
+      ▼
+optical flow          follow them to the next frame
+      │
+      ▼
+essential matrix      → rotation + direction of motion
+      │
+      ▼
+chain the steps       → trajectory
+</pre>
+<p><strong>How robust is it?</strong> On the KITTI driving dataset, I added Gaussian noise to every frame and compared the estimated route with the true one:</p>
+<div class="gallery">
+  <figure>
+    <img src="img/kitti-std0.jpg" alt="Estimated KITTI route closely following the true route" />
+    <figcaption>No noise</figcaption>
+  </figure>
+  <figure>
+    <img src="img/kitti-std20.jpg" alt="Estimated KITTI route starting to drift" />
+    <figcaption>σ = 20: starts to drift</figcaption>
+  </figure>
+  <figure>
+    <img src="img/kitti-std40.jpg" alt="Estimated KITTI route far off the true route" />
+    <figcaption>σ = 40: lost</figcaption>
+  </figure>
+</div>
+<pre>
+noise σ    endpoint error
+   0        18 m   ██
+  10         7 m   █
+  20       105 m   ███████████
+  35       148 m   ███████████████
+</pre>
+<p>Mild noise barely matters; beyond about σ = 20 the error jumps and the route falls apart.</p>
+
+<p><strong>On the real robot.</strong> I calibrated the PuzzleBot's camera with a chessboard, recorded it driving straight for about 20 seconds, and ran the same pipeline (every ninth frame, because the robot is slow).</p>
+<div class="gallery">
+  <figure>
+    <img src="img/features.jpg" alt="Tracked feature points on a frame from the PuzzleBot camera" />
+    <figcaption>Tracked features on a PuzzleBot frame</figcaption>
+  </figure>
+  <figure>
+    <img src="img/puzzlebot-traj.jpg" alt="Estimated trajectory: a roughly straight line" />
+    <figcaption>Estimated path: roughly straight, with some wobble</figcaption>
+  </figure>
+</div>
+<p>With no ground truth indoors, the check is qualitative: the path is plausible, and the wobble comes from camera shake, an uneven floor and reflections from the windows.</p>
+
+<h2 id="takeaway">Takeaway</h2>
+<p>These are textbook methods and small assignments. Still, they show that each sensor fails in its own way: wheels drift slowly, cameras fail under noise or poor texture. That is why real robots combine them, as the <a href="../summer-robotics/">home service robot</a> later did with an RGB-D camera and mapping.</p>
+
+<hr />
+<p class="footer-tools"><small><a href="#" class="theme-toggle">[theme: auto]</a><a href="#" class="terminal-open">[~ terminal]</a></small></p>
+<p><small><a href="../../">Huatai Pan</a> · styled after <a href="https://owickstrom.github.io/the-monospace-web/">The Monospace Web</a>.</small></p>
+<script src="/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="Huatai Pan" />
+  <meta name="description" content="Durham coursework: speeding up numerical code with OpenMP, MPI and CUDA, and measuring where the time actually goes." />
+  <title>Parallel computing: OpenMP, MPI and CUDA — Huatai Pan</title>
+  <link rel="stylesheet" href="../../reset.css" />
+  <link rel="stylesheet" href="../../monospace.css" />
+  <link rel="stylesheet" href="../../site.css" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<table class="header">
+  <tr>
+    <td colspan="2" rowspan="2" class="width-auto">
+      <h1 class="title">Parallel computing</h1>
+      <span class="subtitle">OpenMP · MPI · CUDA · coursework, Durham University</span>
+    </td>
+    <th>Year</th>
+    <td class="width-min">2025</td>
+  </tr>
+  <tr>
+    <th>Language</th>
+    <td class="width-min">C / C++</td>
+  </tr>
+  <tr>
+    <th class="width-min">Modules</th>
+    <td class="width-auto">Scientific and HPC; Performance Modelling and GPU Programming</td>
+    <th class="width-min">Cluster</th>
+    <td>Hamilton, NCC</td>
+  </tr>
+</table>
+
+<p><a href="../../">← Huatai Pan</a></p>
+
+<h2 id="what">What it is</h2>
+<p>Three reports from two Durham modules, each taking a piece of numerical code and making it run in parallel on the university's clusters. Together they go one level down each time:</p>
+<pre>
+OpenMP   many threads, one machine, shared memory
+  │
+  ▼
+MPI      many processes, split the grid, exchange borders
+  │
+  ▼
+CUDA     thousands of GPU threads, but data has to travel
+</pre>
+<p>The code itself was given; the work was parallelising it correctly, timing it honestly, and explaining the numbers. These reports were short but took me a long time to get right.</p>
+
+<h2 id="openmp">1. OpenMP: threads on one machine</h2>
+<p>A 2D reaction–diffusion simulation: two fields <code>u</code> and <code>v</code> on a grid, updated step by step. I parallelised its four functions with OpenMP.</p>
+<p>The first lesson was a bug that looked like slowness. In <code>dxdt</code>, temporary variables were shared between threads, so they overwrote each other's values. Shared, the code got <em>slower</em> with more threads. Making them <code>private</code> fixed both correctness and speed:</p>
+<pre>
+threads       1     2     4     8    16    32
+shared     27.5  38.6  39.1  45.4  46.3  53.1  s
+private    25.5  13.1   7.0   4.4   3.3   2.9  s
+</pre>
+<figure class="narrow">
+  <img src="img/openmp-norm.jpg" alt="Execution time against threads for reduction, critical and atomic versions of the norm function" />
+  <figcaption>Summing the grid into one number: <code>reduction</code> beats <code>critical</code> and <code>atomic</code>, which make threads wait for each other.</figcaption>
+</figure>
+<p>Speed-up flattens out as threads increase, as Amdahl's law predicts: the serial part stays the same and starts to dominate.</p>
+
+<h2 id="mpi">2. MPI: splitting the grid</h2>
+<p>The same simulation with separate processes, each owning one piece of the grid. Each step, neighbours swap a one-cell border (a halo exchange) with non-blocking sends, and a global reduction combines the norm.</p>
+<figure>
+  <img src="img/mpi-topologies.jpg" alt="Three ways to split a grid across four processes: 2D blocks, rows, columns" />
+  <figcaption>Three ways to split the grid over 4 processes: 2D blocks, rows, columns.</figcaption>
+</figure>
+<figure class="narrow">
+    <img src="img/mpi-scaling.jpg" alt="Execution time falling from 23.7 seconds serial to about 1 second at 64 processes, then rising" />
+    <figcaption>Strong scaling: 23.7 s serial to about 1 s at 64 processes, then communication takes over</figcaption>
+</figure>
+<p>In weak scaling (more processes, proportionally bigger grid), 2D blocks scaled best at medium sizes but suffered at large process counts, since they talk in four directions. Columns were a little slower than rows, probably because C stores arrays row by row, so a column border is scattered in memory.</p>
+
+<h2 id="gpu">3. Roofline and CUDA</h2>
+<p><strong>First, measure.</strong> I profiled a small program with <code>gprof</code> and LIKWID to find the hot function, and predicted on paper how many floating-point operations it does per byte it loads: 0.25. LIKWID measured 0.245. On the roofline model that puts it firmly on the memory-bound side: bandwidth, not arithmetic, is the limit.</p>
+<figure class="narrow">
+  <img src="img/roofline.jpg" alt="Roofline plot with the measured kernel at 0.245 FLOP per byte and 2.14 GFLOP/s, under the memory roof" />
+  <figcaption>The hot kernel (red) sits under the memory roof, at about 36% of what bandwidth would allow.</figcaption>
+</figure>
+<p><strong>Then, port to CUDA.</strong> First each loop became a GPU kernel. Then I drew the dependencies between the functions and ran the independent ones at the same time on separate CUDA streams:</p>
+<pre>
+input u    input v
+   │          │
+   ▼          ▼
+func_a     func_b          ← independent: run side by side
+   │          │
+   │          ▼
+   │       func_c ← matrix A
+   │          │
+   ▼          ▼
+     func_d
+       │
+       ▼
+    output
+</pre>
+<p>The result was a lesson in what to measure:</p>
+<pre>
+N = 20,000           CPU         GPU      speed-up
+compute only       634 ms       52 ms      12.2×
+whole program   136.3 s     127.8 s        1.07×
+</pre>
+<figure>
+  <img src="img/gpu-total.jpg" alt="Total time on CPU and GPU almost overlapping; GPU compute time near zero" />
+  <figcaption>Compute on the GPU is almost free (green), but total time (red) is barely better than the CPU (orange).</figcaption>
+</figure>
+<p>The kernels got 12× faster, but the program as a whole barely did: setting up the data and copying it to and from the GPU dominated. Porting to the GPU only pays off if the data stays there.</p>
+
+<h2 id="takeaway">Takeaway</h2>
+<p>Each level had the same pattern: the obvious version was either wrong or slower than expected, and the explanation was in the numbers, from data races to communication to memory traffic. "Faster" depends on what you time.</p>
+
+<hr />
+<p class="footer-tools"><small><a href="#" class="theme-toggle">[theme: auto]</a><a href="#" class="terminal-open">[~ terminal]</a></small></p>
+<p><small><a href="../../">Huatai Pan</a> · styled after <a href="https://owickstrom.github.io/the-monospace-web/">The Monospace Web</a>.</small></p>
+<script src="/site.js"></script>
+</body>
+</html>
