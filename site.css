@@ -8,3 +8,10 @@
 @media screen and (max-width: 480px) {
   .about { flex-direction: column; }
 }
+
+figure { margin: var(--line-height) 0; }
+figure img, figure video { display: block; width: 100%; height: auto; }
+figcaption { color: var(--text-color-alt); }
+.gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2ch; }
+.gallery figure { margin: 0; }
+@media screen and (max-width: 480px) { .gallery { grid-template-columns: 1fr; } }

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="Huatai Pan" />
+  <meta name="description" content="Xiaole, a home service robot built on XLeRobot for the Summer Robotics Challenge 2026." />
+  <title>Home service robot — Huatai Pan</title>
+  <link rel="stylesheet" href="../../reset.css" />
+  <link rel="stylesheet" href="../../monospace.css" />
+  <link rel="stylesheet" href="../../site.css" />
+</head>
+<body>
+<table class="header">
+  <tr>
+    <td colspan="2" rowspan="2" class="width-auto">
+      <h1 class="title">Home service robot</h1>
+      <span class="subtitle">Summer Robotics Challenge 2026 · team ForestBridge</span>
+    </td>
+    <th>Result</th>
+    <td class="width-min">4th</td>
+  </tr>
+  <tr>
+    <th>When</th>
+    <td class="width-min">Jun–Sep 2026</td>
+  </tr>
+  <tr>
+    <th class="width-min">Team</th>
+    <td class="width-auto">5 people</td>
+    <th class="width-min">Platform</th>
+    <td>XLeRobot</td>
+  </tr>
+</table>
+
+<p><a href="../../">← Huatai Pan</a></p>
+
+<figure>
+  <video src="img/cycle.mp4" autoplay muted loop playsinline poster="img/grasp.jpg"></video>
+  <figcaption>Picking up a cup at the table and carrying it toward the sofa (sped up 5×). Insets: head RGB-D camera and right wrist camera.</figcaption>
+</figure>
+
+<h2 id="what">What it is</h2>
+<p>Xiaole is a home service robot we built for the Summer Robotics Challenge organised by Robotics Nation. The idea: a home-care helper that does more than remind you to take your medication — it brings you what you need.</p>
+<p>For the challenge we demonstrated one bounded task: the robot picks up a small beaker at a table, carries it to the sofa, returns and puts it down. A web page starts the task and shows which stage it is in. The team also tried carrying a cup of water and putting tabletop litter in a bin.</p>
+
+<h2 id="system">System</h2>
+<table>
+  <tr><th class="width-min">Hardware</th><td class="width-auto">XLeRobot: two SO-101 arms on a mobile base, Jetson Orin Nano, Orbbec Gemini 335 RGB-D camera, two wrist cameras</td></tr>
+  <tr><th class="width-min">Navigation</th><td class="width-auto">RTAB-Map for mapping and localisation, Nav2 for planning and docking at the table</td></tr>
+  <tr><th class="width-min">Manipulation</th><td class="width-auto">ACT policies learned from leader–follower teleoperation demos (LeRobot), trained on a GPU cluster (CSC), run on the Jetson</td></tr>
+  <tr><th class="width-min">Task flow</th><td class="width-auto">precheck → navigate → dock → pick → carry → return → place; any timeout or uncertain step stops and asks for help</td></tr>
+</table>
+
+<h2 id="me">What I did</h2>
+<p>This was my first time taking a whole robot from scratch to a working task. I did most of the software, much of it written together with AI coding agents:</p>
+<ul>
+  <li>teleoperation and data collection (VR first, then leader–follower arms)</li>
+  <li>moving all devices onto the Jetson so the team could share one robot</li>
+  <li>training ACT and running it on the robot; connecting Nav2 docking to grasping</li>
+  <li>the web page for starting tasks; SmolVLA experiments</li>
+</ul>
+<p>I worked with Jiacheng Wei and Yuan Ou for the first two months. I couldn't attend Demo Day, so Huajuan Huang and Shanjun Yang joined in the last two weeks and did the on-site testing, integration and final demo.</p>
+
+<div class="gallery">
+  <figure>
+    <img src="img/grasp.jpg" alt="Robot arm grasping a red cup on the table" />
+    <figcaption>Grasp at the table</figcaption>
+  </figure>
+  <figure>
+    <img src="img/carry.jpg" alt="Robot carrying the cup away from the table" />
+    <figcaption>Carrying</figcaption>
+  </figure>
+  <figure>
+    <img src="img/tidy.jpg" alt="Robot picking up litter from the table" />
+    <figcaption>Tidying the table</figcaption>
+  </figure>
+</div>
+
+<h2 id="limits">Limits</h2>
+<ul>
+  <li>Grasping is sensitive to where the object sits and where the robot stops.</li>
+  <li>The robot can't yet tell by itself whether a grasp succeeded.</li>
+  <li>The gripper heats up in long runs and needs pauses.</li>
+  <li>The planned LLM task planning and natural voice control were not finished; VR data collection and SmolVLA didn't make it into the final flow.</li>
+</ul>
+
+<h2 id="takeaway">Takeaway</h2>
+<p>Getting single modules to work is very different from getting a robot to finish a whole task. Holding a grasp while driving, sharing cameras and handling failures mattered as much as the policies.</p>
+
+<p class="links">
+  <a href="https://www.linkedin.com/feed/update/urn:li:activity:7504948859404525568/">LinkedIn post</a>
+  <a href="https://github.com/Vector-Wangel/XLeRobot">XLeRobot</a>
+</p>
+
+<hr />
+<p><small><a href="../../">Huatai Pan</a> · styled after <a href="https://owickstrom.github.io/the-monospace-web/">The Monospace Web</a>.</small></p>
+</body>
+</html>
